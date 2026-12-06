@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121417">
+<title>Lauf-Coach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* GPS-Lauf-Coach: dunkle Laufanzeige, große Zahlen, für draußen und bei Sonne lesbar. */
+:root{color-scheme:dark;--bg:#121417;--card:#1d2126;--line:#2c3137;--ink:#f3f4f5;--mut:#a4abb3;--work:#ff8a3d;--rest:#4fc8a0;--easy:#86a6ff;--warn:#ffb07a;--ok:#7fdcbb;
+  --fd:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--fb:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+h1,h2{font-family:var(--fd);font-weight:700;line-height:1.05;margin:0}
+p{margin:0}
+button,a.btn{font:inherit}
+.cin{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.mut{color:var(--mut);font-size:.92rem}
+.title{font-size:2.2rem}
+.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:.92rem}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:9px 14px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.list li:first-child{border-top:0}
+.t-work{--c:var(--work)}.t-rest{--c:var(--rest)}.t-easy{--c:var(--easy)}
+.list li span:first-child{color:var(--c);font-weight:600}
+.seg{border-radius:20px;padding:20px 16px;text-align:center;background:var(--card);border-top:8px solid var(--c);display:flex;flex-direction:column;gap:4px}
+.lab{font-weight:700;font-size:1.15rem;color:var(--c)}
+.big{font-family:var(--fd);font-weight:800;font-size:clamp(5rem,26vw,8.5rem);line-height:.9;font-variant-numeric:tabular-nums}
+.unit{font-family:var(--fd);font-size:.4em;font-weight:700;color:var(--mut);margin-left:6px}
+.paces{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbox{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;align-items:center}
+.pbox b{font-family:var(--fd);font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums}
+.pbox span{font-size:.85rem;color:var(--mut)}
+.pbox.good b{color:var(--ok)}.pbox.slow b{color:var(--warn)}.pbox.fast b{color:var(--easy)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-family:var(--fd);font-size:1.6rem;font-variant-numeric:tabular-nums}
+.stats span{font-size:.8rem;color:var(--mut)}
+.next{text-align:center;color:var(--mut)}
+.prog{height:8px;background:#2a2f35;border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--work)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns button,.btns a.btn{min-height:56px;border-radius:14px;border:1px solid #3a3f46;background:var(--card);color:#fff;font-weight:700;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;padding:0 10px}
+.btns .pri{grid-column:1/-1;background:var(--work);border-color:var(--work);color:#1a0b05;min-height:64px;font-size:1.2rem}
+.btns .full{grid-column:1/-1}
+.note{font-size:.88rem;color:var(--mut)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+.gps{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.gps i{width:10px;height:10px;border-radius:50%;background:#555}
+.gps.g1 i{background:var(--warn)}.gps.g2 i{background:var(--ok)}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{color:var(--mut);font-weight:600;font-size:.8rem}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;word-break:break-all;user-select:all}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.9rem}
+details summary{cursor:pointer;font-weight:600;min-height:28px}
+details ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="cin" id="app"></div>
+<script>
+{
+const PLAN_URL="https://claude.ai/artifact/BGx81gbbynkaEnUmym1a15";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fT=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")};
+const fP=sec=>{if(!sec||!isFinite(sec))return "–";sec=Math.round(sec/5)*5;return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")};
+const fKm=m=>(m/1000).toFixed(2).replace(".",",");
+const spP=sec=>{sec=Math.round(sec/5)*5;const m=Math.floor(sec/60),s=sec%60;return m+" Minuten"+(s?" "+s:"")+" pro Kilometer"};
+const spD=sec=>{sec=Math.round(sec);if(sec<60)return Math.max(5,Math.round(sec/5)*5)+" Sekunden";let m=Math.floor(sec/60),s=Math.round(sec%60/10)*10;if(s===60){m++;s=0}return m+(m===1?" Minute":" Minuten")+(s&&m<10?" "+s:"")};
+const spM=m=>m>=1000?String(Math.round(m/100)/10).replace(".",",")+" Kilometer":Math.round(m/10)*10+" Meter";
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Einheit laden ---------- */
+function b64dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
+let W=null;
+function loadW(){
+  const m=location.hash.match(/[#&]w=([^&]+)/);
+  if(m){try{const w=JSON.parse(b64dec(m[1]));if(w&&Array.isArray(w.segs)&&w.segs.length){W=w;store.set("lc-w",w)}}catch(e){}history.replaceState(null,"",location.pathname+location.search)}
+  if(!W)W=store.get("lc-w");
+}
+const FREE={title:"Freier Lauf",sid:null,date:null,segs:[{type:"easy",label:"Freier Lauf",sec:0,pace:null,m:null,open:true,txt:"Freier Lauf. Ich sage dir jeden Kilometer an."}]};
+
+/* ---------- Ton & Sprache ---------- */
+let actx=null, voice=null, SPK={ok:false,err:""};
+function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^de[-_]DE/i.test(x.lang))||v.find(x=>/^de/i.test(x.lang))||null}catch(e){}}
+try{if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.resume)actx.resume()}catch(e){actx=null}}
+function beep(f,d){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.05)}catch(e){}}
+function say(t){try{if(!("speechSynthesis" in window)){SPK.err="keine Sprachausgabe";return}const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";if(voice)u.voice=voice;u.rate=1.0;u.onstart=()=>{SPK.ok=true};u.onerror=e=>{SPK.err=(e&&e.error)||"Fehler"};if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){SPK.err=String(e)}}
+
+/* ---------- Display wach halten ---------- */
+let wake=null;
+async function reqWake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>{wake=null})}}catch(e){wake=null}}
+function relWake(){try{if(wake)wake.release()}catch(e){}wake=null}
+
+/* ---------- GPS ---------- */
+let watchId=null, gps={acc:null,t:0,err:""}, anchor=null;
+function hav(a,b){const R=6371000,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r,x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function startGPS(){
+  if(watchId!==null)return;
+  if(!("geolocation" in navigator)){gps.err="Dieses Gerät bietet kein GPS im Browser.";drawGps();return}
+  watchId=navigator.geolocation.watchPosition(onPos,e=>{gps.err=e.code===1?"Standort nicht erlaubt. Erlaube ihn in den Browser-Einstellungen für diese Seite.":e.code===3?"GPS braucht noch einen Moment …":"Kein GPS-Signal. Geh ins Freie.";drawGps()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+}
+function stopGPS(){if(watchId!==null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}}
+function onPos(p){
+  const c=p.coords, now=Date.now();
+  gps.acc=c.accuracy; gps.t=now; gps.err=""; drawGps();
+  if(!R||R.stage!=="run"||R.pausedAt)return;
+  if(c.accuracy>35)return;
+  const pt={lat:c.latitude,lon:c.longitude,t:now};
+  if(!anchor){anchor=pt;return}
+  const d=hav(anchor,pt), dt=(pt.t-anchor.t)/1000;
+  if(dt<=0)return;
+  if(d/dt>7.5){anchor=pt;return}
+  if(d<Math.max(3,c.accuracy*0.25))return;
+  R.dist+=d; R.segDist+=d; anchor=pt;
+  R.samples.push({t:now,d:R.dist}); while(R.samples.length&&now-R.samples[0].t>45000)R.samples.shift();
+}
+function curPace(){if(!R)return null;const now=Date.now(),s=R.samples.filter(x=>now-x.t<=25000);if(s.length<2)return null;const dd=s[s.length-1].d-s[0].d,dt=(s[s.length-1].t-s[0].t)/1000;return dd>=25&&dt>=8?dt/dd*1000:null}
+function gpsLevel(){if(!gps.t||Date.now()-gps.t>15000)return 0;return gps.acc<=20?2:gps.acc<=35?1:0}
+function drawGps(){const n=$("gps");if(!n)return;const l=gpsLevel();n.className="gps g"+l;n.innerHTML='<i></i><span>'+(gps.err?esc(gps.err):!gps.t?"GPS sucht …":l===2?"GPS gut (±"+Math.round(gps.acc)+" m)":l===1?"GPS ungenau (±"+Math.round(gps.acc)+" m)":"GPS schwach – warte kurz im Freien")+'</span>'}
+
+/* ---------- Ablauf ---------- */
+let R=null, timer=null;
+function wtot(){return W.segs.reduce((a,g)=>a+(g.sec||0),0)}
+function segTxt(g){return g.m?spM(g.m):fT(g.sec)}
+function draw(){
+  const a=$("app");
+  if(!W){
+    a.innerHTML='<div class="top"><span>Lauf-Coach</span></div><h1 class="title">Keine Einheit geladen</h1><p class="mut">Öffne eine Einheit in deinem Laufplan und tippe dort auf „Mit GPS laufen“. Oder lauf einfach frei los, dann sage ich jeden Kilometer an.</p><div class="btns"><button class="pri" data-a="free">Freien Lauf starten</button><a class="btn full" href="'+PLAN_URL+'">Zum Laufplan</a></div>';
+    return;
+  }
+  if(!R||R.stage==="pre"){
+    a.innerHTML='<div class="top"><span>Lauf-Coach</span><a class="mut" href="'+PLAN_URL+'" style="color:var(--mut)">Zum Laufplan</a></div>'+
+      '<div><p class="mut">'+esc(W.date?W.date.split("-").reverse().join("."):"")+'</p><h1 class="title">'+esc(W.title)+'</h1>'+(W.segs[0].open?'':'<p class="mut">ca. '+Math.round(wtot()/60)+' Minuten · '+W.segs.length+' Abschnitte</p>')+'</div>'+
+      (W.segs[0].open?'':'<ol class="list">'+W.segs.map(g=>'<li class="t-'+g.type+'"><span>'+esc(g.label)+'</span><span>'+(g.pace?fP(g.pace)+'/km':'')+'</span><span>'+segTxt(g)+'</span></li>').join("")+'</ol>')+
+      '<div class="gps" id="gps"></div>'+
+      '<div class="btns"><button class="pri" data-a="start">▶ Lauf starten</button><button data-a="test">GPS &amp; Stimme testen</button>'+(W===FREE?'':'<button data-a="free">Freier Lauf</button>')+'</div>'+
+      '<p class="note" id="spk"></p>'+
+      '<details><summary>So funktioniert es</summary><ul><li>Abschnitte mit Strecke (z. B. 400 m) enden automatisch, sobald das GPS die Strecke gemessen hat. Zeit-Abschnitte enden nach Zeit.</li><li>Weichst du vom Zieltempo ab, sage ich dir „schneller“ oder „langsamer“.</li><li>Lass den Bildschirm an. Bei gesperrtem Bildschirm stoppt der Browser das GPS.</li><li>Starte erst, wenn der Punkt oben grün ist.</li></ul></details>';
+    drawGps(); return;
+  }
+  if(R.stage==="run"){
+    a.innerHTML='<div class="top"><span class="gps" id="gps"></span><span class="mut">'+esc(W.title)+'</span></div>'+
+      '<div class="seg" id="seg"><p class="lab" id="lab"></p><div class="big" id="rem"></div></div>'+
+      '<div class="paces"><div class="pbox" id="pNow"><b id="pNowV">–</b><span>Dein Tempo /km</span></div><div class="pbox"><b id="pTgt">–</b><span>Ziel /km</span></div></div>'+
+      '<div class="stats"><div><b id="sDist">0,00</b><span>km gesamt</span></div><div><b id="sTime">0:00</b><span>Zeit</span></div><div><b id="sAvg">–</b><span>Ø Pace</span></div></div>'+
+      '<p class="next" id="nxt"></p><div class="prog"><i id="prog"></i></div>'+
+      '<div class="btns"><button class="pri" data-a="pause" id="bPause">Pause</button><button data-a="skip">Abschnitt beenden</button><button data-a="end" id="bEnd">Lauf beenden</button></div>'+
+      '<p class="note" id="hint"></p>';
+    drawGps(); drawRun(); return;
+  }
+  // fertig
+  const work=R.done.filter(x=>x.type==="work"&&x.dist>20), wd=work.reduce((s,x)=>s+x.dist,0), wt=work.reduce((s,x)=>s+x.time,0), mp=wd>0?wt/wd*1000:null;
+  const code="LC1|"+[R.date,(R.dist/1000).toFixed(2),Math.round(R.el),mp?Math.round(mp):0,W.sid||""].join("|");
+  store.set("lc-last",{code,title:W.title,at:Date.now()});
+  a.innerHTML='<div class="top"><span>Geschafft</span><a class="mut" href="'+PLAN_URL+'" style="color:var(--mut)">Zum Laufplan</a></div><h1 class="title">'+esc(W.title)+'</h1>'+
+    '<div class="stats"><div><b>'+fKm(R.dist)+'</b><span>km</span></div><div><b>'+fT(R.el)+'</b><span>Zeit</span></div><div><b>'+fP(R.dist>50?R.el/R.dist*1000:null)+'</b><span>Ø Pace</span></div></div>'+
+    (mp?'<p class="ok" style="text-align:center;font-weight:600">Pace im Hauptteil: '+fP(mp)+' /km</p>':'')+
+    '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Abschnitt</th><th>Strecke</th><th>Zeit</th><th>Pace</th><th>Ziel</th></tr></thead><tbody>'+
+    R.done.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+Math.round(x.dist)+' m</td><td>'+fT(x.time)+'</td><td>'+fP(x.dist>20?x.time/x.dist*1000:null)+'</td><td>'+fP(x.pace)+'</td></tr>').join("")+'</tbody></table></div>'+
+    '<p class="note">Ergebnis-Code für deinen Laufplan. Kopieren, im Laufplan bei der Einheit auf „Abhaken & eintragen“ und in das Feld „GPS-Ergebnis“ einfügen. Dann sind Strecke, Zeit und Pace im Hauptteil ausgefüllt.</p>'+
+    '<div class="code" id="code">'+esc(code)+'</div>'+
+    '<div class="btns"><button class="pri" data-a="copy" id="bCopy">Ergebnis kopieren</button><a class="btn full" href="'+PLAN_URL+'">Zum Laufplan</a><button class="full" data-a="again">Neuer Lauf</button></div>';
+}
+function drawRun(){
+  if(!R||R.stage!=="run"||!$("rem"))return;
+  const g=W.segs[R.idx], el=elapsed(), segEl=el-R.segStartEl, n=W.segs[R.idx+1], cp=curPace();
+  $("seg").className="seg t-"+g.type;
+  $("lab").textContent=(g.type==="work"?"Schnell":g.type==="rest"?"Trabpause":"Locker")+" · "+g.label;
+  if(g.open)$("rem").innerHTML=fKm(R.segDist)+'<span class="unit">km</span>';
+  else if(g.m){const rm=Math.max(0,g.m-R.segDist);$("rem").innerHTML=(rm>=1000?fKm(rm)+'<span class="unit">km</span>':Math.ceil(rm)+'<span class="unit">m</span>')}
+  else $("rem").textContent=fT(Math.ceil(Math.max(0,g.sec-segEl)));
+  $("pNowV").textContent=fP(cp);
+  $("pTgt").textContent=fP(g.pace);
+  const pb=$("pNow");pb.className="pbox"+(cp&&g.pace?(Math.abs(cp-g.pace)<=(g.type==="work"?8:20)?" good":cp>g.pace?" slow":" fast"):"");
+  $("sDist").textContent=fKm(R.dist);$("sTime").textContent=fT(el);$("sAvg").textContent=fP(R.dist>50?el/R.dist*1000:null);
+  $("nxt").textContent=g.open?"Freier Lauf – beenden, wann du willst":n?"Danach: "+n.label+(n.pace?" · "+fP(n.pace)+"/km":"")+" · "+segTxt(n):"Danach: geschafft";
+  const totP=W.segs.reduce((a,x)=>a+(x.sec||0),0)||1, doneP=W.segs.slice(0,R.idx).reduce((a,x)=>a+(x.sec||0),0)+(g.m?Math.min(1,R.segDist/g.m)*(g.sec||0):Math.min(segEl,g.sec||0));
+  $("prog").style.width=Math.min(100,doneP/totP*100)+"%";
+  $("bPause").textContent=R.pausedAt?"Weiter":"Pause";
+  const h=$("hint");
+  if(g.m&&g.sec&&segEl>g.sec*1.7&&R.segDist<g.m*0.6)h.textContent="Das GPS misst kaum Strecke. Wenn du die Strecke gelaufen bist, tippe „Abschnitt beenden“.";
+  else h.textContent=wake?"Bildschirm bleibt an.":"Lass den Bildschirm an, sonst stoppt das GPS.";
+}
+function elapsed(){return ((R.pausedAt||Date.now())-R.t0)/1000}
+function announce(){const g=W.segs[R.idx];beep(880,.25);say(g.txt+((g.sec||0)>=40&&!/Etwa|Minuten/.test(g.txt)?" Etwa "+spD(g.sec)+".":""))}
+function start(){
+  unlockAudio(); startGPS(); reqWake();
+  const t=Date.now(), d=new Date();
+  R={stage:"run",idx:0,t0:t,pausedAt:null,segStartEl:0,dist:0,segDist:0,samples:[],said:{},lastCoach:0,lastKm:0,done:[],date:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+  anchor=null;
+  say("Los geht's. "+W.title+".");announce();
+  draw(); clearInterval(timer); timer=setInterval(tick,500);
+}
+function closeSeg(){const g=W.segs[R.idx],el=elapsed();R.done.push({label:g.label,type:g.type,pace:g.pace,dist:R.segDist,time:el-R.segStartEl})}
+function nextSeg(){closeSeg();R.idx++;R.segDist=0;R.segStartEl=elapsed();R.said={};R.lastCoach=Date.now();if(R.idx>=W.segs.length){finish();return}announce();drawRun()}
+function finish(){
+  if(R.idx<W.segs.length&&W.segs[R.idx]&&R.done.length<=R.idx)closeSeg();
+  clearInterval(timer);timer=null;R.el=elapsed();R.stage="done";stopGPS();relWake();beep(990,.4);
+  say("Geschafft! "+spM(R.dist)+" in "+spD(R.el)+". Stark gelaufen!");draw();
+}
+function tick(){
+  if(!R||R.stage!=="run"||R.pausedAt)return;
+  try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+  const g=W.segs[R.idx], el=elapsed(), segEl=el-R.segStartEl, S=R.said, now=Date.now();
+  if(!g.open&&(g.m?R.segDist>=g.m:segEl>=g.sec)){nextSeg();return}
+  if(g.m&&!g.open){const rem=g.m-R.segDist;
+    if(g.m>=1000&&!S.h&&R.segDist>=g.m/2){S.h=1;say("Halbzeit.")}
+    if(g.m>=300&&!S.r&&rem<=100){S.r=1;say("Noch 100 Meter.")}
+    if(rem<=30&&!S.b){S.b=1;beep(660,.12)}}
+  else if(!g.open){const rem=g.sec-segEl;
+    if(g.sec>=90&&g.sec<480&&!S.h&&segEl>=g.sec/2){S.h=1;say("Halbzeit.")}
+    if(g.sec>=25&&!S.t&&rem<=10){S.t=1;const n=W.segs[R.idx+1];say("Noch 10 Sekunden."+(n?" Gleich: "+(n.type==="work"?"schnell":n.type==="rest"?"Trabpause":"locker")+".":""))}
+    for(const k of [3,2,1])if(rem<=k&&!S["b"+k]){S["b"+k]=1;beep(660,.12)}}
+  if(g.open||(g.m&&g.m>=2000)||(!g.m&&g.sec>=600)){const k=Math.floor(R.segDist/1000);if(k>R.lastKm){R.lastKm=k;const cp=curPace();say("Kilometer "+k+". "+(cp?"Aktuell "+spP(cp)+".":""));R.lastCoach=now}}
+  if(g.pace&&segEl>20&&now-R.lastCoach>25000){
+    const cp=curPace();
+    if(cp){const diff=cp-g.pace;
+      if(g.type==="work"){
+        if(diff>8)say("Etwas schneller. Du liegst bei "+spP(cp)+", Ziel "+spP(g.pace)+".");
+        else if(diff<-12)say("Etwas langsamer, sonst wird es hinten raus schwer. Ziel "+spP(g.pace)+".");
+        else if(!S.ok){S.ok=1;say("Gutes Tempo. Halten.")}
+      }else if(g.type==="easy"&&diff<-20)say("Ruhiger laufen. Ziel um "+spP(g.pace)+".");
+      else if(g.type==="rest"&&diff<-40&&!S.rf){S.rf=1;say("Das ist Trabpause. Ganz locker.")}
+      R.lastCoach=now}}
+  drawRun();
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
+  if(a==="free"){W=FREE;R=null;draw();return}
+  if(a==="test"){unlockAudio();startGPS();beep(880,.25);SPK={ok:false,err:""};say("Hallo! Ich bin dein Lauf-Coach.");const n=$("spk");if(n)n.textContent="Teste Stimme …";setTimeout(()=>{const n=$("spk");if(n){n.className="note "+(SPK.ok?"ok":"warn");n.textContent=SPK.ok?"Stimme läuft"+(voice?" ("+voice.name+")":"")+".":"Keine Stimme ("+(SPK.err||"keine Reaktion")+"). Lautstärke prüfen, in Chrome öffnen, unter Android Text-in-Sprache auf Deutsch stellen."}},3000);return}
+  if(a==="start"){start();return}
+  if(!R)return;
+  if(a==="pause"){if(R.pausedAt){R.t0+=Date.now()-R.pausedAt;R.pausedAt=null;anchor=null;say("Weiter geht's.");reqWake()}else{R.pausedAt=Date.now();say("Pause.")}drawRun();return}
+  if(a==="skip"){if(W.segs[R.idx].open){finish();return}nextSeg();return}
+  if(a==="end"){if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Wirklich beenden?";setTimeout(()=>{if(b.isConnected){b.dataset.c="";b.textContent="Lauf beenden"}},3000);return}finish();return}
+  if(a==="copy"){const t=$("code").textContent;try{await navigator.clipboard.writeText(t);b.textContent="Kopiert ✓"}catch(err){const r=document.createRange();r.selectNodeContents($("code"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Markiert – jetzt kopieren"}return}
+  if(a==="again"){R=null;draw();return}
+});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&R&&R.stage==="run"){reqWake();tick()}});
+window.addEventListener("hashchange",()=>{loadW();R=null;draw()});
+loadW(); draw();
+}
+</script>
+</body></html>
